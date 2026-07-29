@@ -1,0 +1,69 @@
+{% extends 'fiches/base.html' %}
+{% block title %}Fiche nutritionnelle{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-apple"></i>
+        {% if object %}Modifier{% else %}Ajouter{% endif %} une fiche nutritionnelle
+      </div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">Article</label>
+            {{ form.article }}
+            {% if form.article.errors %}<div class="text-danger small">{{ form.article.errors }}</div>{% endif %}
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Calories (kcal / 100 g)</label>
+              {{ form.calories_kcal }}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Protéines (g / 100 g)</label>
+              {{ form.proteines_g }}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Lipides (g / 100 g)</label>
+              {{ form.lipides_g }}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Glucides (g / 100 g)</label>
+              {{ form.glucides_g }}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Fibres (g / 100 g)</label>
+              {{ form.fibres_g }}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Sodium (mg / 100 g)</label>
+              {{ form.sodium_mg }}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Poids d'une unité (g) — si grammage "UN"</label>
+              {{ form.poids_unitaire_g }}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Source</label>
+              {{ form.source }}
+            </div>
+            <div class="col-12 mb-3">
+              <label class="form-label">Code CIQUAL / USDA d'origine</label>
+              {{ form.code_ciqual }}
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{% url 'fiches:nutrition_list' %}" class="btn btn-outline-secondary">Annuler</a>
+            <button type="submit" class="btn btn-success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+:root {
+  --app-primary: #1d6f5e;
+  --app-primary-dark: #145044;
+  --app-accent: #e8a33d;
+  --app-bg: #f4f7f6;
+}
+
+body {
+  background-color: var(--app-bg);
+}
+
+.app-navbar {
+  background: linear-gradient(90deg, var(--app-primary-dark), var(--app-primary));
+}
+
+.card {
+  border: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  border-radius: 0.6rem;
+}
+
+.card-nutrition {
+  background: linear-gradient(135deg, #ffffff, #eef7f2);
+  border-left: 4px solid var(--app-primary);
+}
+
+.badge-cal {
+  background-color: var(--app-accent);
+  color: #212529;
+  font-size: 0.95rem;
+}
+
+.table-fiches thead th {
+  background-color: var(--app-primary);
+  color: #fff;
+  border: none;
+  font-weight: 500;
+}
+
+.stat-tile {
+  border-radius: 0.6rem;
+  padding: 0.9rem 1rem;
+  background: #fff;
+  border: 1px solid #e6e9e8;
+  text-align: center;
+}
+
+.stat-tile .value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--app-primary-dark);
+}
+
+.stat-tile .label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #6c757d;
+}
+
+.avertissement-row {
+  background-color: #fff6e5 !important;
+}

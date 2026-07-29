@@ -1,0 +1,49 @@
+{% extends 'fiches/base.html' %}
+{% block title %}Importer CIQUAL{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-file-earmark-arrow-up"></i> Importer une base nutritionnelle (CSV)
+      </div>
+      <div class="card-body">
+        <p>
+          Le fichier CSV doit contenir les colonnes suivantes (en-tête) :
+        </p>
+        <pre class="bg-light p-2 rounded small">codart,calories_kcal,proteines_g,lipides_g,glucides_g,fibres_g,sodium_mg,code_ciqual,source</pre>
+        <p class="text-muted small">
+          <code>codart</code> doit correspondre à un code déjà existant dans le référentiel
+          <code>Nature_article_Cuisine</code>. Un exemple est fourni dans <code>data/ciqual_sample.csv</code>.
+        </p>
+
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mb-3">
+            <input type="file" name="fichier_csv" accept=".csv" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-success"><i class="bi bi-upload"></i> Importer</button>
+        </form>
+
+        {% if resultat %}
+        <hr>
+        <h6>Résultat de l'import</h6>
+        <ul>
+          <li class="text-success">{{ resultat.crees }} fiche(s) créée(s)</li>
+          <li class="text-primary">{{ resultat.maj }} fiche(s) mise(s) à jour</li>
+          <li class="text-danger">{{ resultat.erreurs|length }} erreur(s)</li>
+        </ul>
+        {% if resultat.erreurs %}
+        <div class="alert alert-danger small">
+          <ul class="mb-0">
+            {% for err in resultat.erreurs %}<li>{{ err }}</li>{% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

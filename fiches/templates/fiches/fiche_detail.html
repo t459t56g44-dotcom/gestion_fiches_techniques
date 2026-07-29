@@ -1,0 +1,203 @@
+{% extends 'fiches/base.html' %}
+{% block title %}{{ fiche.designation }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+  <div>
+    <h3 class="mb-0">{{ fiche.designation }}</h3>
+    <div class="text-muted">Code : {{ fiche.code }} &middot; {{ fiche.nombre_personne|floatformat:0 }} personne(s)</div>
+  </div>
+  <div class="d-flex gap-2">
+    {% if code_regime %}
+    <a href="{% url 'fiches:fiche_pdf' fiche.code code_regime %}" class="btn btn-outline-secondary">
+      <i class="bi bi-file-earmark-pdf"></i> Exporter PDF
+    </a>
+    {% endif %}
+    <a href="{% url 'fiches:fiche_list' %}" class="btn btn-outline-success">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+  </div>
+</div>
+
+{% if regimes_disponibles|length > 1 %}
+<ul class="nav nav-pills mb-3">
+  {% for r in regimes_disponibles %}
+  <li class="nav-item">
+    <a class="nav-link {% if r == code_regime %}active{% endif %}"
+       href="{% url 'fiches:fiche_detail_regime' fiche.code r %}">Régime {{ r }}</a>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if nutrition %}
+<div class="card mb-3">
+  <div class="card-body d-flex align-items-center gap-3 flex-wrap">
+    <label for="simNbPersonnes" class="fw-semibold mb-0">
+      <i class="bi bi-people-fill text-success"></i> Calculer pour combien de personnes ?
+    </label>
+    <input type="number" id="simNbPersonnes" class="form-control" style="max-width: 120px;"
+           min="1" step="1" value="{{ fiche.nombre_personne|floatformat:0 }}">
+    <span class="text-muted small">
+      (fiche de base : {{ fiche.nombre_personne|floatformat:0 }} personne(s) —
+      les valeurs ci-dessous se recalculent automatiquement)
+    </span>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3"
+     {% if nutrition %}
+     data-cout-pp="{{ cout_par_personne|default_if_none:0|stringformat:'f' }}"
+     data-cal-pp="{{ nutrition.calories_par_personne|stringformat:'f' }}"
+     data-prot-pp="{{ nutrition.proteines_par_personne|stringformat:'f' }}"
+     data-lip-pp="{{ nutrition.lipides_par_personne|stringformat:'f' }}"
+     data-gluc-pp="{{ nutrition.glucides_par_personne|stringformat:'f' }}"
+     data-fibres-pp="{{ nutrition.fibres_par_personne|stringformat:'f' }}"
+     id="simDonnees"
+     {% endif %}>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-basket"></i> Détails de la fiche technique
+        {% if code_regime %}<span class="text-muted">— Régime {{ code_regime }}</span>{% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table table-fiches mb-0 align-middle">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Désignation</th>
+              <th>Unité</th>
+              <th>Quantité</th>
+              <th>Prix</th>
+              <th>Calories</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ligne in nutrition.lignes %}
+            <tr class="{% if ligne.avertissement %}avertissement-row{% endif %}">
+              <td>{{ ligne.codart }}</td>
+              <td>
+                {{ ligne.designation }}
+                {% if ligne.avertissement %}
+                  <br><small class="text-warning-emphasis"><i class="bi bi-exclamation-triangle"></i> {{ ligne.avertissement }}</small>
+                {% endif %}
+              </td>
+              <td>{{ ligne.unite }}</td>
+              <td>{{ ligne.quantite|floatformat:3 }}</td>
+              <td>{{ ligne.calories|default_if_none:"—" }}</td>
+              <td>{{ ligne.calories|floatformat:1 }} kcal</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-3">Aucun ingrédient pour ce régime.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer bg-white text-end">
+        <span class="fw-semibold">
+          Coût total (<span id="outNbPersonnesCout">{{ fiche.nombre_personne|floatformat:0 }}</span> personne(s)) :
+          <span id="outCoutTotal">{{ fiche.cout_total_fiche|floatformat:3 }}</span> DT
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card card-nutrition h-100">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-heart-pulse"></i> Bilan nutritionnel (source CIQUAL)
+      </div>
+      <div class="card-body">
+        {% if nutrition.ingredients_sans_donnees %}
+        <div class="alert alert-warning py-2 small">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ nutrition.ingredients_sans_donnees|length }} ingrédient(s) sans fiche nutritionnelle
+          (valeurs non prises en compte) — voir <a href="{% url 'fiches:nutrition_list' %}">base nutritionnelle</a>.
+        </div>
+        {% endif %}
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <div class="stat-tile">
+              <div class="value"><span id="outCalTotal">{{ nutrition.calories|floatformat:0 }}</span> <small>kcal</small></div>
+              <div class="label">Calories recette</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="stat-tile">
+              <div class="value"><span id="outCalPP">{{ nutrition.calories_par_personne|floatformat:0 }}</span> <small>kcal</small></div>
+              <div class="label" id="labelCalPP">Calories / personne</div>
+            </div>
+          </div>
+        </div>
+
+        <table class="table table-sm mb-0">
+          <thead>
+            <tr><th>Valeur</th><th class="text-end" id="colTotalHeader">Total ({{ fiche.nombre_personne|floatformat:0 }} pers.)</th><th class="text-end" id="colPPHeader">Pour <span id="ppLabelCount">{{ fiche.nombre_personne|floatformat:0 }}</span> pers.</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Protéines</td><td class="text-end" id="outProtTotal">{{ nutrition.proteines|floatformat:1 }} g</td><td class="text-end" id="outProtSim">{{ nutrition.proteines_par_personne|floatformat:1 }} g</td></tr>
+            <tr><td>Glucides</td><td class="text-end" id="outGlucTotal">{{ nutrition.glucides|floatformat:1 }} g</td><td class="text-end" id="outGlucSim">{{ nutrition.glucides_par_personne|floatformat:1 }} g</td></tr>
+            <tr><td>Lipides</td><td class="text-end" id="outLipTotal">{{ nutrition.lipides|floatformat:1 }} g</td><td class="text-end" id="outLipSim">{{ nutrition.lipides_par_personne|floatformat:1 }} g</td></tr>
+            <tr><td>Fibres</td><td class="text-end" id="outFibresTotal">{{ nutrition.fibres|floatformat:1 }} g</td><td class="text-end" id="outFibresSim">{{ nutrition.fibres_par_personne|floatformat:1 }} g</td></tr>
+            <tr><td>Sodium</td><td class="text-end">{{ nutrition.sodium|floatformat:0 }} mg</td><td class="text-end">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if nutrition %}
+{% block extra_js %}
+<script>
+(function () {
+  const donnees = document.getElementById('simDonnees');
+  const input = document.getElementById('simNbPersonnes');
+  if (!donnees || !input) return;
+
+  const coutPP = parseFloat(donnees.dataset.coutPp) || 0;
+  const calPP = parseFloat(donnees.dataset.calPp) || 0;
+  const protPP = parseFloat(donnees.dataset.protPp) || 0;
+  const lipPP = parseFloat(donnees.dataset.lipPp) || 0;
+  const glucPP = parseFloat(donnees.dataset.glucPp) || 0;
+  const fibresPP = parseFloat(donnees.dataset.fibresPp) || 0;
+
+  function fmt(val, decimals) {
+    return val.toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  }
+
+  function recalculer() {
+    let nb = parseInt(input.value, 10);
+    if (!nb || nb < 1) nb = 1;
+
+    document.getElementById('outNbPersonnesCout').textContent = nb;
+    document.getElementById('outCoutTotal').textContent = fmt(coutPP * nb, 3);
+
+    document.getElementById('outCalTotal').textContent = fmt(calPP * nb, 0);
+    document.getElementById('outCalPP').textContent = fmt(calPP, 0);
+
+    document.getElementById('colTotalHeader').textContent = 'Total (' + nb + ' pers.)';
+    document.getElementById('ppLabelCount').textContent = nb;
+
+    document.getElementById('outProtTotal').textContent = fmt(protPP * nb, 1) + ' g';
+    document.getElementById('outProtSim').textContent = fmt(protPP, 1) + ' g';
+
+    document.getElementById('outGlucTotal').textContent = fmt(glucPP * nb, 1) + ' g';
+    document.getElementById('outGlucSim').textContent = fmt(glucPP, 1) + ' g';
+
+    document.getElementById('outLipTotal').textContent = fmt(lipPP * nb, 1) + ' g';
+    document.getElementById('outLipSim').textContent = fmt(lipPP, 1) + ' g';
+
+    document.getElementById('outFibresTotal').textContent = fmt(fibresPP * nb, 1) + ' g';
+    document.getElementById('outFibresSim').textContent = fmt(fibresPP, 1) + ' g';
+  }
+
+  input.addEventListener('input', recalculer);
+})();
+</script>
+{% endblock %}
+{% endif %}
+{% endblock %}
