@@ -1,0 +1,104 @@
+{% extends 'fiches/base.html' %}
+{% block title %}Ajouter une fiche technique{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0"><i class="bi bi-journal-plus text-success"></i> Ajouter une fiche technique (repas)</h3>
+  <a href="{% url 'fiches:fiche_list' %}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> Retour
+  </a>
+</div>
+
+<div class="card" style="max-width: 560px;">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="mb-3">
+        <label class="form-label">Code de la fiche</label>
+        {{ form.code }}
+        {% if form.code.errors %}<div class="text-danger small">{{ form.code.errors|join:", " }}</div>{% endif %}
+        <div class="form-text">Code unique (ex: FT000200). Ne pas réutiliser un code existant.</div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Désignation</label>
+        {{ form.designation }}
+        {% if form.designation.errors %}<div class="text-danger small">{{ form.designation.errors|join:", " }}</div>{% endif %}
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Nombre de personnes</label>
+        {{ form.nombre_personne }}
+        {% if form.nombre_personne.errors %}<div class="text-danger small">{{ form.nombre_personne.errors|join:", " }}</div>{% endif %}
+      </div>
+
+      <div class="form-check mb-3">
+        {{ form.actif }}
+        <label class="form-check-label" for="{{ form.actif.id_for_label }}">Fiche active</label>
+      </div>
+
+      <button type="submit" class="btn btn-success">
+        <i class="bi bi-check-lg"></i> Créer la fiche
+      </button>
+    </form>
+  </div>
+</div>
+
+<p class="text-muted small mt-3">
+  <i class="bi bi-info-circle"></i>
+  Après création, vous serez redirigé vers le détail de la fiche pour y ajouter les ingrédients.
+  Si vous quittez cette page sans valider (ex. pour consulter la base nutritionnelle), votre saisie
+  reste affichée quand vous revenez.
+</p>
+
+<script>
+(function () {
+  const CLE_BROUILLON = 'brouillon_ajout_fiche_technique';
+
+  const champCode = document.getElementById('{{ form.code.id_for_label }}');
+  const champDesignation = document.getElementById('{{ form.designation.id_for_label }}');
+  const champPersonnes = document.getElementById('{{ form.nombre_personne.id_for_label }}');
+  const champActif = document.getElementById('{{ form.actif.id_for_label }}');
+  const form = document.querySelector('form');
+
+  // 1) Au chargement de la page : si un brouillon existe et que les
+  //    champs sont vides (pas deja pre-remplis suite a une erreur de
+  //    validation), on le restaure.
+  try {
+    const brouillon = JSON.parse(localStorage.getItem(CLE_BROUILLON) || 'null');
+    if (brouillon && !champCode.value && !champDesignation.value) {
+      champCode.value = brouillon.code || '';
+      champDesignation.value = brouillon.designation || '';
+      champPersonnes.value = brouillon.nombre_personne || '';
+      champActif.checked = brouillon.actif !== false;
+    }
+  } catch (e) { /* brouillon illisible : on ignore */ }
+
+  // 2) A chaque frappe : on sauvegarde localement (pas en base).
+  function sauvegarderBrouillonLocal() {
+    localStorage.setItem(CLE_BROUILLON, JSON.stringify({
+      code: champCode.value,
+      designation: champDesignation.value,
+      nombre_personne: champPersonnes.value,
+      actif: champActif.checked,
+    }));
+  }
+
+  [champCode, champDesignation, champPersonnes].forEach(function (champ) {
+    champ.addEventListener('input', sauvegarderBrouillonLocal);
+  });
+  champActif.addEventListener('change', sauvegarderBrouillonLocal);
+
+  // 3) Une fois la fiche reellement creee (soumission du formulaire),
+  //    on efface le brouillon local : il n'a plus lieu d'etre.
+  form.addEventListener('submit', function () {
+    localStorage.removeItem(CLE_BROUILLON);
+  });
+})();
+</script>
+{% endblock %}

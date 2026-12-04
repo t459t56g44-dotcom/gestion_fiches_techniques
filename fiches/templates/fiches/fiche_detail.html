@@ -68,33 +68,123 @@
             <tr>
               <th>Code</th>
               <th>Désignation</th>
-              <th>Unité</th>
-              <th>Quantité</th>
+              <th style="width:100px">Unité</th>
+              <th style="width:150px">Quantité</th>
               <th>Prix</th>
               <th>Calories</th>
+              <th style="width:50px"></th>
             </tr>
           </thead>
           <tbody>
-            {% for ligne in nutrition.lignes %}
-            <tr class="{% if ligne.avertissement %}avertissement-row{% endif %}">
-              <td>{{ ligne.codart }}</td>
+            {% for ligne in lignes %}
+            <tr class="{% if ligne.nutri.avertissement %}avertissement-row{% endif %}">
+              <td>{{ ligne.codart_id }}</td>
               <td>
-                {{ ligne.designation }}
-                {% if ligne.avertissement %}
-                  <br><small class="text-warning-emphasis"><i class="bi bi-exclamation-triangle"></i> {{ ligne.avertissement }}</small>
+                {% if ligne.nutri and not ligne.nutri.avertissement %}
+                <button type="button" class="btn btn-link p-0 text-decoration-none text-start btn-voir-macros"
+                        data-bs-toggle="modal" data-bs-target="#modalMacros"
+                        data-designation="{{ ligne.codart.designation }}"
+                        data-codart="{{ ligne.codart_id }}"
+                        data-grammes="{{ ligne.nutri.grammes|default_if_none:'' }}"
+                        data-calories="{{ ligne.nutri.calories }}"
+                        data-proteines="{{ ligne.nutri.proteines }}"
+                        data-lipides="{{ ligne.nutri.lipides }}"
+                        data-glucides="{{ ligne.nutri.glucides }}"
+                        data-fibres="{{ ligne.nutri.fibres }}"
+                        data-sodium="{{ ligne.nutri.sodium }}">
+                  {{ ligne.codart.designation }} <i class="bi bi-info-circle text-muted"></i>
+                </button>
+                {% else %}
+                {{ ligne.codart.designation }}
+                {% endif %}
+                {% if ligne.nutri.avertissement %}
+                  <br><small class="text-warning-emphasis"><i class="bi bi-exclamation-triangle"></i> {{ ligne.nutri.avertissement }}</small>
                 {% endif %}
               </td>
-              <td>{{ ligne.unite }}</td>
-              <td>{{ ligne.quantite|floatformat:3 }}</td>
-              <td>{{ ligne.calories|default_if_none:"—" }}</td>
-              <td>{{ ligne.calories|floatformat:1 }} kcal</td>
+
+              <!-- Formulaire modification quantite / unite -->
+              <td colspan="2">
+                <form method="post"
+                      action="{% url 'fiches:ligne_update' fiche.code code_regime ligne.codart_id %}"
+                      class="d-flex gap-1">
+                  {% csrf_token %}
+                  <select name="unite_grammage" class="form-select form-select-sm" style="width:75px">
+                    <option value="KG" {% if ligne.unite_grammage == 'KG' %}selected{% endif %}>KG</option>
+                    <option value="GR" {% if ligne.unite_grammage == 'GR' %}selected{% endif %}>GR</option>
+                    <option value="LT" {% if ligne.unite_grammage == 'LT' %}selected{% endif %}>LT</option>
+                    <option value="ML" {% if ligne.unite_grammage == 'ML' %}selected{% endif %}>ML</option>
+                    <option value="CL" {% if ligne.unite_grammage == 'CL' %}selected{% endif %}>CL</option>
+                    <option value="UN" {% if ligne.unite_grammage == 'UN' %}selected{% endif %}>UN</option>
+                  </select>
+                  <input type="number" step="0.001" min="0.001" name="quantite"
+                         value="{{ ligne.quantite|stringformat:'f' }}"
+                         class="form-control form-control-sm" style="width:90px">
+                  <button type="submit" class="btn btn-sm btn-outline-success" title="Enregistrer">
+                    <i class="bi bi-check-lg"></i>
+                  </button>
+                </form>
+              </td>
+
+              <td>{{ ligne.prix|default_if_none:"—" }}</td>
+              <td>{{ ligne.nutri.calories|default:"0"|floatformat:1 }} kcal</td>
+
+              <td>
+                <form method="post"
+                      action="{% url 'fiches:ligne_delete' fiche.code code_regime ligne.codart_id %}"
+                      onsubmit="return confirm('Supprimer {{ ligne.codart.designation }} de cette fiche ?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </td>
             </tr>
             {% empty %}
-            <tr><td colspan="6" class="text-center text-muted py-3">Aucun ingrédient pour ce régime.</td></tr>
+            <tr><td colspan="7" class="text-center text-muted py-3">Aucun ingrédient pour ce régime.</td></tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
+
+      <!-- Ajout d'un ingredient -->
+      <div class="card-footer bg-white">
+        <div class="fw-semibold small mb-2"><i class="bi bi-plus-circle"></i> Ajouter un ingrédient</div>
+        <form method="post" action="{% url 'fiches:ligne_add' fiche.code %}" class="row g-2 align-items-end">
+          {% csrf_token %}
+          <div class="col-6 col-md-2">
+            <label class="form-label small text-muted mb-0">Régime</label>
+            <input name="code_regime" required class="form-control form-control-sm" value="{{ code_regime|default:'' }}">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small text-muted mb-0">Code article</label>
+            <select name="codart" required class="form-select form-select-sm">
+              <option value="" selected disabled>-- Choisir un article --</option>
+              {% for a in articles_disponibles %}
+              <option value="{{ a.code }}">{{ a.code }} — {{ a.designation }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small text-muted mb-0">Unité</label>
+            <select name="unite_grammage" required class="form-select form-select-sm">
+              <option value="KG">KG</option>
+              <option value="GR">GR</option>
+              <option value="LT">LT</option>
+              <option value="ML">ML</option>
+              <option value="CL">CL</option>
+              <option value="UN">UN</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small text-muted mb-0">Quantité</label>
+            <input type="number" step="0.001" min="0.001" name="quantite" required class="form-control form-control-sm">
+          </div>
+          <div class="col-6 col-md-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-plus-lg"></i> Ajouter</button>
+          </div>
+        </form>
+      </div>
+
       <div class="card-footer bg-white text-end">
         <span class="fw-semibold">
           Coût total (<span id="outNbPersonnesCout">{{ fiche.nombre_personne|floatformat:0 }}</span> personne(s)) :
@@ -151,9 +241,50 @@
 </div>
 
 {% if nutrition %}
+<!-- Modale : detail nutritionnel d'un ingredient (proteines, lipides, glucides, fibres, sodium) -->
+<div class="modal fade" id="modalMacros" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalMacrosTitre">Ingrédient</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-3" id="modalMacrosSousTitre"></p>
+        <table class="table table-sm mb-0">
+          <tbody>
+            <tr><td>Calories</td><td class="text-end fw-semibold" id="modalMacrosCalories">—</td></tr>
+            <tr><td>Protéines</td><td class="text-end" id="modalMacrosProteines">—</td></tr>
+            <tr><td>Lipides</td><td class="text-end" id="modalMacrosLipides">—</td></tr>
+            <tr><td>Glucides</td><td class="text-end" id="modalMacrosGlucides">—</td></tr>
+            <tr><td>Fibres</td><td class="text-end" id="modalMacrosFibres">—</td></tr>
+            <tr><td>Sodium</td><td class="text-end" id="modalMacrosSodium">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
 {% block extra_js %}
 <script>
 (function () {
+  // Remplit la modale de detail nutritionnel au clic sur un ingredient
+  document.querySelectorAll('.btn-voir-macros').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const d = btn.dataset;
+      document.getElementById('modalMacrosTitre').textContent = d.designation;
+      document.getElementById('modalMacrosSousTitre').textContent =
+        d.codart + (d.grammes ? ' — ' + parseFloat(d.grammes).toLocaleString('fr-FR', {maximumFractionDigits: 1}) + ' g dans la recette' : '');
+      document.getElementById('modalMacrosCalories').textContent = parseFloat(d.calories || 0).toLocaleString('fr-FR', {maximumFractionDigits: 1}) + ' kcal';
+      document.getElementById('modalMacrosProteines').textContent = parseFloat(d.proteines || 0).toLocaleString('fr-FR', {maximumFractionDigits: 2}) + ' g';
+      document.getElementById('modalMacrosLipides').textContent = parseFloat(d.lipides || 0).toLocaleString('fr-FR', {maximumFractionDigits: 2}) + ' g';
+      document.getElementById('modalMacrosGlucides').textContent = parseFloat(d.glucides || 0).toLocaleString('fr-FR', {maximumFractionDigits: 2}) + ' g';
+      document.getElementById('modalMacrosFibres').textContent = parseFloat(d.fibres || 0).toLocaleString('fr-FR', {maximumFractionDigits: 2}) + ' g';
+      document.getElementById('modalMacrosSodium').textContent = parseFloat(d.sodium || 0).toLocaleString('fr-FR', {maximumFractionDigits: 2}) + ' mg';
+    });
+  });
+
   const donnees = document.getElementById('simDonnees');
   const input = document.getElementById('simNbPersonnes');
   if (!donnees || !input) return;
